@@ -98,7 +98,7 @@
     background: #1a1a1a;
     border: 2px solid #333;
     color: #fff;
-    padding: 22px 14px;
+    padding: 20px 14px 28px;
     border-radius: 12px;
     cursor: pointer;
     min-height: 92px;
@@ -132,12 +132,31 @@
     color: #666;
     font-weight: 500;
   }
-  .kind {
+  button.sound .time {
     position: absolute;
-    top: 6px;
     left: 10px;
-    font-size: 0.72rem;
-    opacity: 0.75;
+    bottom: 7px;
+    font-size: 0.7rem;
+    color: #6f6f6f;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+  }
+  button.sound.playing .time { color: #86efac; }
+  button.sound .bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background: #2a2a2a;
+    border-radius: 0 0 9px 9px;
+    overflow: hidden;
+  }
+  button.sound .bar i {
+    display: block;
+    height: 100%;
+    width: 0%;
+    background: #4ade80;
   }
 
   .controls {
@@ -172,9 +191,10 @@
     padding-right: 4px;
   }
   body.theater .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-  body.theater button.sound { min-height: 74px; padding: 14px 8px; }
+  body.theater button.sound { min-height: 74px; padding: 12px 8px 24px; }
   body.theater button.sound .label { font-size: 0.82rem; }
   body.theater button.sound .scene { font-size: 0.62rem; margin-bottom: 4px; }
+  body.theater button.sound .time { font-size: 0.62rem; left: 8px; bottom: 6px; }
   body.theater .info { display: none; }
   body.theater .controls { justify-content: stretch; }
   body.theater .control.stop,
@@ -183,7 +203,7 @@
   /* ---------- Responsive ---------- */
   @media (max-width: 720px) {
     .grid { grid-template-columns: 1fr 1fr; }
-    button.sound { padding: 18px 10px; min-height: 84px; }
+    button.sound { padding: 16px 10px 26px; min-height: 84px; }
     button.sound .label { font-size: 0.9rem; }
     body.theater .pads { width: 220px; flex: 0 0 220px; }
     body.theater .grid { grid-template-columns: 1fr; }
@@ -233,17 +253,15 @@
 const PDF_FILE = "guion/Abuelo_Que_es_la_Navidad_ PARA EL ING DE SONIDO.pdf";
 
 const sounds = [
-  { scene: "Escena 1-1", label: "Interrupción",   file: "sound/ESCENA 1-1 - INTERRUPCIÓN.mp3", key: "1" },
+  { scene: "Escena 1-1", label: "Interrupción",   file: "sound/ESCENA 1-1 - INTERRUPCION.mp3", key: "1" },
   { scene: "Escena 1-2", label: "Es Navidad",     file: "sound/ESCENA 1-2 - ES NAVIDAD.mp3",   key: "2" },
   { scene: "Escena 2",   label: "Video viejo",    file: "sound/ESCENA 2 - VIDEO VIEJO.m4a",     key: "3" },
   { scene: "Escena 5",   label: "Celular",        file: "sound/ESCENA 5 - CELULAR.mp3",         key: "4" },
   { scene: "Escena 6",   label: "Playa",          file: "sound/ESCENA 6 - PLAYA.m4a",           key: "5" },
   { scene: "Escena 8-1", label: "Timbre",         file: "sound/ESCENA 8-1 - TIMBRE.mp3",        key: "6" },
-  { scene: "Escena 8-2", label: "Canción final (pista)", file: "sound/ESCENA 8-2 - CANCION FINAL PISTA.mp3", key: "7" }
+  { scene: "Escena 8-2", label: "Canción final (pista)", file: "sound/ESCENA 8-2 - CANCION FINAL PISTA.m4a", key: "7" }
 ];
 // ============================================================
-
-const isVideo = (file) => /\.(mp4|webm|mov|m4v)$/i.test(file);
 
 const grid = document.getElementById("grid");
 const theaterBtn = document.getElementById("theaterBtn");
@@ -255,6 +273,22 @@ const scriptLink = document.getElementById("scriptLink");
 const audios = {};
 let muted = false;
 let frameLoaded = false;
+
+// ---------- Utilidades de tiempo ----------
+function fmtTime(seconds) {
+  if (!isFinite(seconds) || seconds < 0) return "--:--";
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return m + ":" + String(s).padStart(2, "0");
+}
+
+function renderTime(sound, audio) {
+  const total = fmtTime(audio.duration);
+  sound.time.textContent =
+    sound.playing && audio.currentTime > 0
+      ? fmtTime(audio.currentTime) + " / " + total
+      : total;
+}
 
 // ---------- Crear botones ----------
 sounds.forEach((s, i) => {
@@ -274,58 +308,88 @@ sounds.forEach((s, i) => {
   key.className = "key";
   key.textContent = s.key;
 
-  btn.append(scene, label, key);
+  const time = document.createElement("span");
+  time.className = "time";
+  time.textContent = "--:--";
 
-  if (isVideo(s.file)) {
-    const kind = document.createElement("span");
-    kind.className = "kind";
-    kind.textContent = "🎬";
-    kind.title = "Archivo de video: aquí solo se reproduce el audio";
-    btn.appendChild(kind);
-  }
+  const bar = document.createElement("span");
+  bar.className = "bar";
+  const fill = document.createElement("i");
+  bar.appendChild(fill);
 
+  btn.append(scene, label, key, time, bar);
   btn.addEventListener("click", () => playSound(i));
   grid.appendChild(btn);
+
   s.btn = btn;
+  s.time = time;
+  s.fill = fill;
+  s.playing = false;
+  s.duration = NaN;
 
   const audio = new Audio();
-  // Los videos son grandes: solo metadatos hasta que se dispare la pista.
-  audio.preload = isVideo(s.file) ? "metadata" : "auto";
+  audio.preload = "auto";
   audio.src = encodeURI(s.file);
-  audio.addEventListener("ended", () => btn.classList.remove("playing"));
+  audio.addEventListener("loadedmetadata", () => {
+    s.duration = audio.duration;
+    renderTime(s, audio);
+  });
+  audio.addEventListener("timeupdate", () => {
+    const pct = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
+    s.fill.style.width = pct + "%";
+    if (s.playing) renderTime(s, audio);
+  });
+  audio.addEventListener("ended", () => resetCue(i));
   audio.addEventListener("error", () => {
     btn.classList.add("missing");
+    time.textContent = "ERROR";
     btn.title = "No se pudo cargar: " + s.file;
   });
   audios[i] = audio;
 });
 
 // ---------- Reproducción ----------
+function resetCue(index) {
+  const audio = audios[index];
+  const sound = sounds[index];
+  if (!audio || !sound) return;
+
+  audio.pause();
+  try { audio.currentTime = 0; } catch (_) { /* aún sin metadatos */ }
+
+  sound.playing = false;
+  sound.btn.classList.remove("playing");
+  sound.fill.style.width = "0%";
+  renderTime(sound, audio);
+}
+
 function playSound(index) {
   const audio = audios[index];
   const sound = sounds[index];
   if (!audio) return;
 
+  // Exclusivo: disparar una pista corta de inmediato la que estaba sonando.
+  Object.keys(audios).forEach((k) => {
+    const other = Number(k);
+    if (other !== index) resetCue(other);
+  });
+
   audio.muted = muted;
-  try {
-    audio.currentTime = 0;
-  } catch (_) { /* aún sin metadatos */ }
+  try { audio.currentTime = 0; } catch (_) { /* aún sin metadatos */ }
 
   const result = audio.play();
   if (result && typeof result.catch === "function") {
     result.catch((err) => console.warn("No se pudo reproducir:", sound.file, err));
   }
 
-  document.querySelectorAll(".sound.playing").forEach((b) => b.classList.remove("playing"));
+  sound.playing = true;
   sound.btn.classList.add("playing");
+  sound.fill.style.width = "0%";
+  renderTime(sound, audio);
 }
 
 function stopAll() {
-  Object.values(audios).forEach((a) => {
-    a.pause();
-    try { a.currentTime = 0; } catch (_) { /* ignora */ }
-  });
-  document.querySelectorAll(".sound.playing").forEach((b) => b.classList.remove("playing"));
+  Object.keys(audios).forEach((k) => resetCue(Number(k)));
 }
 
 function toggleMute() {
