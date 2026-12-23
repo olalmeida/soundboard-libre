@@ -15,10 +15,12 @@ Abre [la consola local](http://127.0.0.1:8765/) en Chrome y deja el servidor en 
 1. Despliega **Audios pendientes** para ver los recursos sin audio o con un archivo que no se pudo leer y las escenas en las que se usan. Pulsa **Cargar audio** junto al recurso para cargar y activar un WAV o MP3. La consola lo verifica automáticamente. En **Editar / ensayar**, el selector **Versión activa** determina qué archivo usa la función. **Versión para comparar** solo afecta la preescucha.
 2. Elige una salida de monitor si el navegador la ofrece. La salida predeterminada puede ser la misma que la de sala.
 3. Al abrir el proyecto, la consola precarga los audios sin reproducirlos. Pulsa **Preparar función** para comprobar los archivos después de editar las versiones activas. Revisa el resumen por bus y el aviso de cues con audio faltante, comprueba los niveles de AMB, MUS, SFX y Master y ensaya el corte con **STOP ALL**.
-4. Exporta el respaldo JSON y restablece la ejecución. Al importar el JSON se crea un proyecto independiente con sus audios y ajustes. La precarga se repite al abrir la consola o cambiar de proyecto.
+4. Exporta el respaldo JSON y pulsa **Volver al primer cue** para dejar la obra lista. Al importar el JSON se crea un proyecto independiente con sus audios y ajustes. La precarga se repite al abrir la consola o cambiar de proyecto.
 
 ## Editar y ensayar
 
+- En **Ensayo**, elige la escena de inicio y pulsa **Ensayar desde esta escena**. La consola detiene los audios, limpia el historial de ejecución y selecciona el primer cue de esa escena. Pulsa **GO** para comenzar el ensayo.
+- Cuando termines, pulsa **Volver al primer cue**. La consola detiene el audio y deja seleccionado el inicio de la obra, a la espera de **GO**. El bloque **Ensayo** está disponible al salir del modo función.
 - En **Editar / ensayar**, crea o abre un proyecto. Los cambios se guardan en el navegador. Usa **Exportar respaldo** para llevarte el proyecto a otra computadora.
 - En **Escenas y cues**, abre una escena para añadir, mover o reordenar cues. Configura el recurso, la acción, el volumen, la transición, el disparador narrativo y las notas.
 - Usa **Seleccionar para ensayo**, verifica que los audios estén listos y pulsa **GO** para probar el cue y su transición. Puedes comparar versiones desde **Escuchar en monitor**.

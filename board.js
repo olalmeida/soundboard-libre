@@ -59,14 +59,14 @@ function emergency() {
   generation++;
   engine.stop();
 }
-function reset() {
+function reset(index = 0) {
   emergency();
-  cursor = 0;
+  cursor = index;
   current = liveScene = null;
   cueStates.clear();
   skippedCues.clear();
   notice("");
-  renderShow();
+  renderShow(true);
 }
 function invalidate() {
   emergency();
@@ -257,6 +257,28 @@ function rowLabel(row) {
 function keyLabel(key) {
   return ({ " ": "Espacio", Escape: "Esc", ArrowUp: "↑", ArrowDown: "↓" })[key] || key || "—";
 }
+function renderRehearsal() {
+  const control = $("rehearsalScene");
+  const selected = control.value;
+  const scenes = project.scenes.filter(scene => scene.cues.length);
+  control.replaceChildren(...scenes.map(scene => node("option", scene.name, { value: scene.id })));
+  if (scenes.some(scene => scene.id === selected)) control.value = selected;
+  control.disabled = $("startRehearsal").disabled = $("firstCue").disabled = loading || !scenes.length;
+}
+
+function positionRehearsal(index, message) {
+  reset(index);
+  notice(message);
+  const target = !$("go").disabled ? $("go") : !$("skip").hidden ? $("skip") : $("prepare");
+  target.focus({ preventScroll: true });
+  $("go").scrollIntoView({ block: "center" });
+}
+
+function returnToFirstCue() {
+  if (loading || !rows().length) return;
+  positionRehearsal(0, "Primer cue seleccionado. Pulsa GO para comenzar.");
+}
+
 function renderShow(scroll = false) {
   const list = rows();
   const next = list[cursor];
@@ -304,6 +326,7 @@ function renderShow(scroll = false) {
     if (project.keys[resource.id]) control.append(node("kbd", keyLabel(project.keys[resource.id])));
   }
   renderReadiness();
+  renderRehearsal();
 }
 function refreshMeters() {
   for (const bus of buses) {
@@ -390,7 +413,7 @@ function renderEditor() {
     catch (error) { notice("No se pudo exportar. " + error.message); }
     finally { exportButton.disabled = false; }
   }, controls);
-  button("Restablecer ejecución", reset, controls);
+  button("Volver al primer cue", returnToFirstCue, controls, !rows().length);
   button("Detener monitor", () => engine.stopPreview(), controls);
 
   const settings = $("settings");
@@ -599,6 +622,12 @@ function renderResources() {
 }
 
 $("prepare").onclick = () => prepare();
+$("firstCue").onclick = returnToFirstCue;
+$("startRehearsal").onclick = () => {
+  const index = rows().findIndex(row => row.scene.id === $("rehearsalScene").value);
+  if (loading || index === -1) return;
+  positionRehearsal(index, rows()[index].scene.name + " seleccionada para ensayo. Pulsa GO para comenzar.");
+};
 $("stop").onclick = emergency;
 $("fade").onclick = () => { generation++; engine.stop("Master", project.allFade); };
 $("go").onclick = () => execute(rows()[cursor], true);

@@ -47,7 +47,7 @@ summary{cursor:pointer;padding:.4rem 0}
 
 #missingList{list-style:none;padding:0;margin:0}
 #missingList li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;padding:.65rem 0;border-top:1px solid var(--edge)}
-.function-mode header a,.function-mode #mode,.function-mode #missingAudio,.function-mode #prepare{display:none}
+.function-mode header a,.function-mode #mode,.function-mode #missingAudio,.function-mode #prepare,.function-mode #rehearsal{display:none}
 .function-mode main{max-width:1600px}
 .function-mode .go{min-height:clamp(80px,14vh,152px);font-size:clamp(1.8rem,4vw,3.6rem)}
 .function-mode #next{font-size:clamp(1.15rem,2vw,1.65rem)}

@@ -43,6 +43,16 @@
           <button id="skip" hidden>Saltar cue</button><button id="repeat">Repetir ejecutado</button><button id="fade">Fade All</button>
         </div>
       </section>
+      <section id="rehearsal" class="panel">
+        <h2>Ensayo</h2>
+        <div class="actions">
+          <label for="rehearsalScene">Escena de inicio
+            <select id="rehearsalScene" disabled></select>
+          </label>
+          <button id="startRehearsal" disabled>Ensayar desde esta escena</button>
+          <button id="firstCue" disabled>Volver al primer cue</button>
+        </div>
+      </section>
       <section class="panel cues"><h2>Lista de cues</h2><nav id="scenes" aria-label="Escenas"></nav><ol id="cueList"></ol></section>
     </div>
     <aside>
