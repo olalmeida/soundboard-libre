@@ -8,3 +8,7 @@ Thumbs.db
 # Video masters: projected separately, not sound cues.
 # They exceed GitHub's 100MB per-file limit, so they stay local.
 sound/*.mp4
+
+# Original recordings kept locally. The console uses media/AMB-01.mp3 and media/AMB-02.mp3.
+/Efectos de sonido/698089__tomhannen__turkish-bazaar-market-ambient-sounds.wav
+/Efectos de sonido/759896__sachajulien__calm-sheep-flock-ambiance-1.wav
