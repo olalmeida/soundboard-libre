@@ -4,6 +4,7 @@ let project, projects = [], cursor = 0, current = null, liveScene = null;
 let cueStates = new Map(), unavailable = new Map();
 let prepared = false, loading = false, editing = false, generation = 0, pending = false;
 let saveQueue = Promise.resolve();
+let functionMode = false;
 const rows = () => project.scenes.flatMap(scene => scene.cues.map((cue, i) => ({ scene, cue, order: i + 1 })));
 const resourceOf = id => project.resources.find(resource => resource.id === id);
 const versionOf = resource => resource.versions.find(version => version.id === resource.active);
@@ -79,6 +80,7 @@ function openProject(next) {
   renderMixer();
   renderEditor();
   $("prepare").disabled = loading;
+  $("functionMode").disabled = false;
   void prepare({ automatic: true });
 }
 async function addProject(next) {
@@ -173,7 +175,7 @@ async function execute(row, advance) {
     notice("Error al ejecutar el cue. " + error.message);
   } finally {
     pending = false;
-    renderShow();
+    renderShow(true);
   }
 }
 async function quick(resource) {
@@ -189,8 +191,34 @@ function navigate(index) {
   cursor = Math.max(0, Math.min(rows().length, index));
   renderShow(true);
 }
+function renderPendingAudio(missing) {
+  $("missingAudio").hidden = missing.length === 0;
+  $("missingSummary").textContent = "Audios pendientes · " + missing.length;
+  const list = $("missingList");
+  list.replaceChildren();
+  for (const resource of missing) {
+    const item = node("li");
+    const description = node("div");
+    description.append(node("strong", resource.id + " · " + resource.label));
+    const scenes = project.scenes.filter(scene => scene.cues.some(cue => cue.resource === resource.id));
+    const detail = unavailable.has(resource.id) ? "No se pudo leer la versión activa" : "Sin versión activa";
+    description.append(node("p", detail + (scenes.length ? " · " + scenes.map(scene => scene.name).join(", ") : ""), { className: "subtle" }));
+    const file = audioFileInput(blob => {
+      addAudioVersion(resource, blob, true);
+      void prepare({ automatic: true });
+    });
+    file.hidden = true;
+    const load = button("Cargar audio", () => file.click(), item, loading);
+    load.setAttribute("aria-label", "Cargar audio para " + resource.label);
+    item.prepend(description);
+    item.append(file);
+    list.append(item);
+  }
+}
+
 function renderReadiness() {
   const missing = project.resources.filter(resource => !versionOf(resource) || unavailable.has(resource.id));
+  renderPendingAudio(missing);
   const count = project.resources.length;
   const detail = missing.length ? " · Faltan o no se pueden leer: " + missing.map(resource => resource.id).join(", ") : "";
   $("readiness").textContent = loading ? "Verificando y decodificando audios…" :
@@ -243,7 +271,12 @@ function renderShow(scroll = false) {
     $("cueList").append(li);
   });
   $("cueList").scrollTop = oldScroll;
-  if (scroll && next) $("cueList").children[cursor]?.scrollIntoView({ block: "nearest" });
+  if (scroll && next) {
+    const viewport = $("cueList").getBoundingClientRect();
+    const selected = $("cueList").children[cursor].getBoundingClientRect();
+    if (selected.bottom > viewport.bottom) $("cueList").scrollTop += selected.bottom - viewport.bottom;
+    if (selected.top < viewport.top) $("cueList").scrollTop += selected.top - viewport.top;
+  }
   $("effects").replaceChildren();
   for (const resource of project.resources.filter(resource => resource.bus === "SFX")) {
     const control = button(resource.label, () => quick(resource), $("effects"), !engine.buffers.has(resource.id));
@@ -485,6 +518,28 @@ function orderButtons(parent, items, index, change) {
   button("Subir", () => move(-1), parent, index === 0);
   button("Bajar", () => move(1), parent, index === items.length - 1);
 }
+function audioFileInput(onFile) {
+  const control = node("input", "", { type: "file", accept: ".wav,.mp3" });
+  control.onchange = () => {
+    const blob = control.files[0];
+    control.value = "";
+    if (!blob) return;
+    if (!/\.(mp3|wav)$/i.test(blob.name)) {
+      notice("Selecciona un WAV o MP3.");
+      return;
+    }
+    onFile(blob);
+  };
+  return control;
+}
+
+function addAudioVersion(resource, blob, activate = false) {
+  const version = { id: uid(), name: blob.name, blob };
+  resource.versions.push(version);
+  if (activate || !resource.active) resource.active = version.id;
+  resourceChanged();
+}
+
 function renderResources() {
   const container = $("resources");
   container.replaceChildren();
@@ -503,16 +558,7 @@ function renderResources() {
       resource.active = value;
       resourceChanged();
     });
-    const file = field(panel, "Añadir versión WAV o MP3", node("input", "", { type: "file", accept: ".wav,.mp3" }));
-    file.onchange = () => {
-      const blob = file.files[0];
-      if (!blob) return;
-      if (!/\.(mp3|wav)$/i.test(blob.name)) { notice("Selecciona un WAV o MP3."); return; }
-      const version = { id: uid(), name: blob.name, blob };
-      resource.versions.push(version);
-      if (!resource.active) resource.active = version.id;
-      resourceChanged();
-    };
+    field(panel, "Añadir versión WAV o MP3", audioFileInput(blob => addAudioVersion(resource, blob)));
     if (versions.length) {
       const audition = select(panel, "Versión para comparar", resource.active || versions[0][0], versions, () => {});
       button("Escuchar en monitor", async () => {
@@ -538,9 +584,8 @@ $("go").onclick = () => execute(rows()[cursor], true);
 $("prev").onclick = () => navigate(cursor - 1);
 $("forward").onclick = () => navigate(cursor + 1);
 $("repeat").onclick = () => execute(current, false);
-$("mode").onclick = () => {
-  if (!project) return;
-  editing = !editing;
+function setEditing(active) {
+  editing = active;
   $("edit").hidden = !editing;
   $("mode").setAttribute("aria-pressed", String(editing));
   $("mode").textContent = editing ? "Cerrar edición" : "Editar / ensayar";
@@ -552,7 +597,44 @@ $("mode").onclick = () => {
     renderShow();
     window.scrollTo(0, 0);
   }
+}
+
+function setFunctionMode(active) {
+  functionMode = active;
+  document.body.classList.toggle("function-mode", active);
+  $("functionMode").setAttribute("aria-pressed", String(active));
+  $("functionMode").textContent = active ? "Salir del modo función" : "Modo función";
+  if (active) {
+    if (editing) setEditing(false);
+    window.scrollTo(0, 0);
+    renderShow(true);
+    $("go").focus({ preventScroll: true });
+  } else {
+    $("functionMode").focus({ preventScroll: true });
+  }
+}
+
+$("mode").onclick = () => { if (project) setEditing(!editing); };
+$("functionMode").onclick = async () => {
+  if (functionMode) {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else setFunctionMode(false);
+    } catch {
+      notice("Usa el control del navegador para salir de pantalla completa.");
+    }
+    return;
+  }
+  setFunctionMode(true);
+  try {
+    await document.documentElement.requestFullscreen();
+  } catch {
+    notice("Modo función activo en la ventana. El navegador no abrió pantalla completa.");
+  }
 };
+document.addEventListener("fullscreenchange", () => {
+  if (functionMode && !document.fullscreenElement) setFunctionMode(false);
+});
 
 document.addEventListener("keydown", event => {
   if (!project || event.repeat || event.isComposing || event.ctrlKey || event.altKey || event.metaKey ||

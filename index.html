@@ -14,6 +14,7 @@
   <div><div class="caption">Soundboard teatral</div><h1 id="title">Pastor alquilado</h1></div>
   <div class="actions">
     <a href="guion/pastor%20alquilado,%20guion%20tecnico_sonido.pdf" target="_blank" rel="noopener">Guion técnico ↗</a>
+    <button id="functionMode" aria-pressed="false" disabled>Modo función</button>
     <button id="mode" aria-pressed="false">Editar / ensayar</button>
     <button id="stop" class="danger">STOP ALL <kbd>Esc</kbd></button>
   </div>
@@ -23,6 +24,10 @@
     <div id="readiness" role="status">Abriendo proyecto…</div>
     <button id="prepare" disabled>Precargar y verificar</button>
   </section>
+  <details id="missingAudio" class="panel" hidden>
+    <summary id="missingSummary">Audios pendientes</summary>
+    <ul id="missingList"></ul>
+  </details>
   <p id="notice" role="status"></p>
   <div id="show" class="layout">
     <div>
@@ -30,7 +35,7 @@
         <div id="sceneNow" class="caption"></div>
         <div class="cue-display">
           <div><h2>Cue ejecutado</h2><p id="current">—</p></div>
-          <div><h2>Cue seleccionado</h2><p id="next">—</p><p id="trigger"></p><p id="technical"></p></div>
+          <div><h2>Próximo GO</h2><p id="next">—</p><p id="trigger"></p><p id="technical"></p></div>
         </div>
         <button id="go" class="go" disabled>GO <kbd>Espacio</kbd></button>
         <div class="actions move">

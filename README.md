@@ -12,7 +12,7 @@ Abre [la consola local](http://127.0.0.1:8765/) en Chrome y deja el servidor en 
 
 ## Antes de la función
 
-1. Abre **Editar / ensayar** y carga un WAV o MP3 para cada recurso faltante. El selector **Versión activa** determina qué archivo usa la función. **Versión para comparar** solo afecta la preescucha.
+1. Despliega **Audios pendientes** para ver los recursos sin audio o con un archivo que no se pudo leer y las escenas en las que se usan. Pulsa **Cargar audio** junto al recurso para cargar y activar un WAV o MP3. La consola lo verifica automáticamente. En **Editar / ensayar**, el selector **Versión activa** determina qué archivo usa la función. **Versión para comparar** solo afecta la preescucha.
 2. Elige una salida de monitor si el navegador la ofrece. La salida predeterminada puede ser la misma que la de sala.
 3. Al abrir el proyecto, la consola precarga los audios sin reproducirlos. Usa **Precargar y verificar** para repetir la comprobación después de editar las versiones activas. Confirma que todos los recursos estén listos, comprueba los niveles de AMB, MUS, SFX y Master y ensaya el corte con **STOP ALL**.
 4. Exporta el respaldo JSON y restablece la ejecución. Al importar el JSON se crea un proyecto independiente con sus audios y ajustes. La precarga se repite al abrir la consola o cambiar de proyecto.
@@ -26,6 +26,8 @@ Abre [la consola local](http://127.0.0.1:8765/) en Chrome y deja el servidor en 
 - Para trasladar el proyecto a otra computadora, abre allí la consola e importa el JSON desde **Importar respaldo**. Verifica la precarga y selecciona la salida de monitor disponible en ese equipo.
 
 ## Durante la función
+
+Pulsa **Modo función** para usar la consola a pantalla completa. Quedan a la vista **Próximo GO**, su frase o activador, el cue ejecutado, la navegación por escenas, el mezclador, los efectos rápidos y **STOP ALL**. El cue seleccionado se mantiene a la vista en la lista al avanzar. Usa **Salir del modo función** para volver a la edición y a la carga de archivos. Si el navegador bloquea la pantalla completa, la vista de función sigue disponible en la ventana.
 
 - **GO** o **Espacio** ejecuta el cue seleccionado y avanza la selección. Las flechas, la lista y los botones de escena solo mueven la selección. Si falta el audio de un cue, GO conserva la selección y muestra el problema.
 - Los ambientes pasan a la nueva escena al ejecutar su primer cue seleccionado. Si se salta el cue de ambiente de esa escena, selecciónalo y ejecútalo manualmente.
