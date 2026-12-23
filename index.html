@@ -22,7 +22,7 @@
 <main>
   <section id="checks" class="panel">
     <div id="readiness" role="status">Abriendo proyecto…</div>
-    <button id="prepare" disabled>Precargar y verificar</button>
+    <button id="prepare" disabled>Preparar función</button>
   </section>
   <details id="missingAudio" class="panel" hidden>
     <summary id="missingSummary">Audios pendientes</summary>
@@ -40,7 +40,7 @@
         <button id="go" class="go" disabled>GO <kbd>Espacio</kbd></button>
         <div class="actions move">
           <button id="prev">↑ Anterior</button><button id="forward">↓ Siguiente</button>
-          <button id="repeat">Repetir ejecutado</button><button id="fade">Fade All</button>
+          <button id="skip" hidden>Saltar cue</button><button id="repeat">Repetir ejecutado</button><button id="fade">Fade All</button>
         </div>
       </section>
       <section class="panel cues"><h2>Lista de cues</h2><nav id="scenes" aria-label="Escenas"></nav><ol id="cueList"></ol></section>

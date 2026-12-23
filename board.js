@@ -2,6 +2,7 @@ const $ = id => document.getElementById(id);
 const engine = new TheaterAudio();
 let project, projects = [], cursor = 0, current = null, liveScene = null;
 let cueStates = new Map(), unavailable = new Map();
+const skippedCues = new Set();
 let prepared = false, loading = false, editing = false, generation = 0, pending = false;
 let saveQueue = Promise.resolve();
 let functionMode = false;
@@ -63,6 +64,7 @@ function reset() {
   cursor = 0;
   current = liveScene = null;
   cueStates.clear();
+  skippedCues.clear();
   notice("");
   renderShow();
 }
@@ -116,7 +118,10 @@ async function prepare({ automatic = false } = {}) {
     engine.buffers = buffers;
     unavailable = errors;
     prepared = true;
-    notice("");
+    const blocked = rows().filter(row => missingCueAudio(row.cue)).length;
+    notice(automatic ? "" : blocked
+      ? "Verificación completa. Cues con audio faltante: " + blocked + "."
+      : "Verificación completa. Todos los cues se pueden ejecutar.");
   } catch (error) {
     notice("No se pudo preparar el audio. " + error.message);
   } finally {
@@ -126,8 +131,20 @@ async function prepare({ automatic = false } = {}) {
   }
 }
 
-function playable(cue) {
-  return ["Stop", "Fade"].includes(cue.action) || engine.buffers.has(cue.resource);
+function missingCueAudio(cue) {
+  if (cue.action === "Stop" || cue.action === "Fade") return false;
+  return prepared ? !engine.buffers.has(cue.resource) : !versionOf(resourceOf(cue.resource));
+}
+
+function skipSelectedCue() {
+  const list = rows();
+  const next = list[cursor];
+  if (pending || !next || !missingCueAudio(next.cue)) return;
+  skippedCues.add(next.cue.id);
+  notice(next.cue.id + " saltado. " + (list[cursor + 1] ? "El siguiente cue requiere GO." : "Fin de la lista."));
+  navigate(cursor + 1);
+  if (!$("go").disabled) $("go").focus({ preventScroll: true });
+  else if (!$("skip").hidden) $("skip").focus({ preventScroll: true });
 }
 function duration(cue, resource) {
   if (cue.seconds !== null) return cue.seconds;
@@ -151,8 +168,8 @@ function fire(resource, cue, seconds) {
 
 async function execute(row, advance) {
   if (!row || !prepared || pending) return;
-  if (!playable(row.cue)) {
-    notice(row.cue.resource + " no está disponible. Selecciona otro cue o carga su archivo.");
+  if (missingCueAudio(row.cue)) {
+    notice(row.cue.resource + " no está disponible. Usa Saltar cue para avanzar o carga el archivo.");
     return;
   }
   const token = generation;
@@ -168,6 +185,7 @@ async function execute(row, advance) {
     fire(resource, cue, duration(cue, resource));
     liveScene = scene.id;
     current = row;
+    skippedCues.delete(cue.id);
     cueStates.set(cue.id, (cueStates.get(cue.id) || 0) + 1);
     if (advance && cursor === expectedCursor) cursor++;
     notice("");
@@ -251,7 +269,9 @@ function renderShow(scroll = false) {
   $("technical").textContent = next?.cue.notes || "";
   $("go").querySelector("kbd").textContent = keyLabel(project.keys.go);
   $("stop").querySelector("kbd").textContent = keyLabel(project.keys.stop);
-  $("go").disabled = !prepared || !next;
+  const canSkip = !!next && missingCueAudio(next.cue);
+  $("skip").hidden = !canSkip;
+  $("go").disabled = !prepared || !next || canSkip;
   $("repeat").disabled = !prepared || !current;
   $("prev").disabled = cursor === 0;
   $("forward").disabled = cursor >= list.length - 1;
@@ -264,9 +284,10 @@ function renderShow(scroll = false) {
   list.forEach((row, index) => {
     const li = node("li");
     const runCount = cueStates.get(row.cue.id);
-    const missing = !versionOf(resourceOf(row.cue.resource)) || unavailable.has(row.cue.resource);
+    const missing = missingCueAudio(row.cue);
+    const status = skippedCues.has(row.cue.id) ? "Saltado" : runCount ? "Ejecutado ×" + runCount : "Pendiente";
     const control = button(row.scene.name + " / " + row.order + " · " + rowLabel(row), () => navigate(index), li);
-    control.append(node("small", [runCount ? "Ejecutado ×" + runCount : "Pendiente", missing ? "Falta audio" : ""].filter(Boolean).join(" · ")));
+    control.append(node("small", [status, missing ? "Falta audio" : ""].filter(Boolean).join(" · ")));
     control.setAttribute("aria-current", String(index === cursor));
     $("cueList").append(li);
   });
@@ -583,6 +604,7 @@ $("fade").onclick = () => { generation++; engine.stop("Master", project.allFade)
 $("go").onclick = () => execute(rows()[cursor], true);
 $("prev").onclick = () => navigate(cursor - 1);
 $("forward").onclick = () => navigate(cursor + 1);
+$("skip").onclick = skipSelectedCue;
 $("repeat").onclick = () => execute(current, false);
 function setEditing(active) {
   editing = active;
