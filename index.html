@@ -1,474 +1,59 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="color-scheme" content="dark">
-<title>Soundboard — Abuelo, ¿qué es la Navidad?</title>
-<style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: #0f0f0f;
-    color: #fff;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    padding: 18px;
-  }
-
-  /* ---------- Barra superior ---------- */
-  .topbar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
-  h1 { font-size: 1.35rem; font-weight: 700; }
-  .subtitle { color: #8a8a8a; font-size: 0.82rem; margin-top: 2px; }
-  .top-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-  button { font: inherit; }
-  .control {
-    background: #222;
-    border: 1px solid #444;
-    color: #fff;
-    padding: 11px 18px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-size: 0.95rem;
-    font-weight: 600;
-  }
-  .control:hover { background: #333; }
-  .control[aria-pressed="true"] {
-    background: #241b38;
-    border-color: #a78bfa;
-    box-shadow: 0 0 16px rgba(167, 139, 250, 0.25);
-  }
-  .control.stop { background: #3a1e1e; border-color: #f87171; }
-  .control.stop:hover { background: #4a2626; }
-
-  /* ---------- Layout ---------- */
-  #layout {
-    display: flex;
-    gap: 16px;
-    flex: 1;
-    min-height: 0;
-    align-items: flex-start;
-  }
-
-  /* Guion (solo visible en modo teatro) */
-  .stage { display: none; }
-  .stage iframe {
-    flex: 1 1 auto;
-    width: 100%;
-    min-height: 0;
-    border: 1px solid #2a2a2a;
-    border-radius: 10px;
-    background: #1a1a1a;
-  }
-  .stage-foot {
-    display: flex;
-    gap: 14px;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    font-size: 0.78rem;
-    color: #8a8a8a;
-  }
-  .stage-foot a { color: #a78bfa; text-decoration: none; }
-  .stage-foot a:hover { text-decoration: underline; }
-
-  /* Pads */
-  .pads {
-    width: 100%;
-    max-width: 900px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    margin: 0 auto;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-    gap: 12px;
-  }
-  button.sound {
-    position: relative;
-    background: #1a1a1a;
-    border: 2px solid #333;
-    color: #fff;
-    padding: 20px 14px 28px;
-    border-radius: 12px;
-    cursor: pointer;
-    min-height: 92px;
-    line-height: 1.3;
-    text-align: center;
-    transition: background 0.1s, border-color 0.1s, box-shadow 0.1s, transform 0.06s;
-  }
-  button.sound:hover { background: #222; border-color: #555; }
-  button.sound:active { transform: scale(0.98); }
-  button.sound.playing {
-    background: #1e3a2f;
-    border-color: #4ade80;
-    box-shadow: 0 0 20px rgba(74, 222, 128, 0.3);
-  }
-  button.sound.missing { opacity: 0.4; }
-  button.sound .scene {
-    display: block;
-    font-size: 0.72rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: #9a9a9a;
-    margin-bottom: 6px;
-  }
-  button.sound.playing .scene { color: #86efac; }
-  button.sound .label { display: block; font-size: 1rem; font-weight: 600; }
-  .key {
-    position: absolute;
-    top: 7px;
-    right: 10px;
-    font-size: 0.7rem;
-    color: #666;
-    font-weight: 500;
-  }
-  button.sound .time {
-    position: absolute;
-    left: 10px;
-    bottom: 7px;
-    font-size: 0.7rem;
-    color: #6f6f6f;
-    font-variant-numeric: tabular-nums;
-    font-weight: 500;
-  }
-  button.sound.playing .time { color: #86efac; }
-  button.sound .bar {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 4px;
-    background: #2a2a2a;
-    border-radius: 0 0 9px 9px;
-    overflow: hidden;
-  }
-  button.sound .bar i {
-    display: block;
-    height: 100%;
-    width: 0%;
-    background: #4ade80;
-  }
-
-  .controls {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .info {
-    color: #6b6b6b;
-    font-size: 0.78rem;
-    text-align: center;
-    line-height: 1.6;
-  }
-  .info code { color: #9a9a9a; }
-
-  /* ---------- Modo teatro ---------- */
-  body.theater { height: 100vh; overflow: hidden; padding: 12px; gap: 10px; }
-  body.theater #layout { align-items: stretch; }
-  body.theater .stage {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-  body.theater .pads {
-    width: 300px;
-    flex: 0 0 300px;
-    max-width: none;
-    overflow-y: auto;
-    padding-right: 4px;
-  }
-  body.theater .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-  body.theater button.sound { min-height: 74px; padding: 12px 8px 24px; }
-  body.theater button.sound .label { font-size: 0.82rem; }
-  body.theater button.sound .scene { font-size: 0.62rem; margin-bottom: 4px; }
-  body.theater button.sound .time { font-size: 0.62rem; left: 8px; bottom: 6px; }
-  body.theater .info { display: none; }
-  body.theater .controls { justify-content: stretch; }
-  body.theater .control.stop,
-  body.theater #muteBtn { flex: 1 1 0; }
-
-  /* ---------- Responsive ---------- */
-  @media (max-width: 720px) {
-    .grid { grid-template-columns: 1fr 1fr; }
-    button.sound { padding: 16px 10px 26px; min-height: 84px; }
-    button.sound .label { font-size: 0.9rem; }
-    body.theater .pads { width: 220px; flex: 0 0 220px; }
-    body.theater .grid { grid-template-columns: 1fr; }
-  }
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soundboard teatral</title>
+<link rel="stylesheet" href="board.css">
+<script src="projects.js" defer></script>
+<script src="audio.js" defer></script>
+<script src="board.js" defer></script>
 </head>
 <body>
-  <header class="topbar">
+<header>
+  <div><div class="caption">Soundboard teatral</div><h1 id="title">Pastor alquilado</h1></div>
+  <div class="actions">
+    <a href="guion/pastor%20alquilado,%20guion%20tecnico_sonido.pdf" target="_blank" rel="noopener">Guion técnico ↗</a>
+    <button id="mode" aria-pressed="false">Editar / ensayar</button>
+    <button id="stop" class="danger">STOP ALL <kbd>Esc</kbd></button>
+  </div>
+</header>
+<main>
+  <section id="checks" class="panel">
+    <div id="readiness" role="status">Abriendo proyecto…</div>
+    <button id="prepare" disabled>Precargar y verificar</button>
+  </section>
+  <p id="notice" role="status"></p>
+  <div id="show" class="layout">
     <div>
-      <h1>Soundboard Obra</h1>
-      <p class="subtitle">Teclas 1–6 disparan · Esc detiene todo · T modo teatro · F pantalla completa</p>
+      <section class="panel transport">
+        <div id="sceneNow" class="caption"></div>
+        <div class="cue-display">
+          <div><h2>Cue ejecutado</h2><p id="current">—</p></div>
+          <div><h2>Cue seleccionado</h2><p id="next">—</p><p id="trigger"></p><p id="technical"></p></div>
+        </div>
+        <button id="go" class="go" disabled>GO <kbd>Espacio</kbd></button>
+        <div class="actions move">
+          <button id="prev">↑ Anterior</button><button id="forward">↓ Siguiente</button>
+          <button id="repeat">Repetir ejecutado</button><button id="fade">Fade All</button>
+        </div>
+      </section>
+      <section class="panel cues"><h2>Lista de cues</h2><nav id="scenes" aria-label="Escenas"></nav><ol id="cueList"></ol></section>
     </div>
-    <div class="top-actions">
-      <button class="control" id="theaterBtn" type="button" aria-pressed="false">🎭 Modo teatro</button>
-      <button class="control" id="fullscreenBtn" type="button" hidden>⛶ Pantalla completa</button>
-    </div>
-  </header>
-
-  <main id="layout">
-    <section class="stage" id="stage">
-      <iframe id="scriptFrame" title="Guion de la obra"></iframe>
-      <div class="stage-foot">
-        <span>Para que el teclado responda, haz clic fuera del PDF (en los botones).</span>
-        <a id="scriptLink" href="#" target="_blank" rel="noopener">Abrir guion en otra pestaña ↗</a>
-      </div>
-    </section>
-
-    <aside class="pads">
-      <div class="grid" id="grid"></div>
-
-      <div class="controls">
-        <button class="control stop" id="stopBtn" type="button">■ Detener todo</button>
-        <button class="control" id="muteBtn" type="button" aria-pressed="false">🔇 Silenciar</button>
-      </div>
-
-      <p class="info">
-        Los audios viven en la carpeta <code>sound/</code> y el guion en <code>guion/</code>.<br>
-        Para agregar una pista, añade una línea al array <code>sounds</code> al final de este archivo.
-      </p>
+    <aside>
+      <section class="panel"><h2>Mezclador</h2><div id="mixer"></div></section>
+      <section class="panel"><h2>Efectos rápidos</h2><div id="effects"></div></section>
     </aside>
-  </main>
-
-<script>
-// ============================================================
-// CONFIGURACIÓN DE PISTAS
-// ============================================================
-const PDF_FILE = "guion/Abuelo_Que_es_la_Navidad_ PARA EL ING DE SONIDO.pdf";
-
-const sounds = [
-  { scene: "Escena 1-1", label: "Interrupción",       file: "sound/ESCENA 1-1 - INTERRUPCION.mp3", key: "1" },
-  { scene: "Escena 1-2", label: "Es Navidad",         file: "sound/ESCENA 1-2 - ES NAVIDAD.mp3",   key: "2" },
-  { scene: "Escena 2",   label: "Windows XP",        file: "sound/Sonido de entrada de Windows XP.mp3", key: "3" },
-  { scene: "Escena 5",   label: "Celular",            file: "sound/ESCENA 5 - CELULAR.mp3",        key: "4" },
-  { scene: "Escena 8-1", label: "Timbre",             file: "sound/ESCENA 8-1 - TIMBRE.mp3",       key: "5" },
-  { scene: "Escena 8-2", label: "Canción final (pista)", file: "sound/ESCENA 8-2 - CANCION FINAL PISTA.mp3", key: "6" }
-];
-// ============================================================
-
-const grid = document.getElementById("grid");
-const theaterBtn = document.getElementById("theaterBtn");
-const fullscreenBtn = document.getElementById("fullscreenBtn");
-const muteBtn = document.getElementById("muteBtn");
-const scriptFrame = document.getElementById("scriptFrame");
-const scriptLink = document.getElementById("scriptLink");
-
-const audios = {};
-let muted = false;
-let frameLoaded = false;
-
-// ---------- Utilidades de tiempo ----------
-function fmtTime(seconds) {
-  if (!isFinite(seconds) || seconds < 0) return "--:--";
-  const m = Math.floor(seconds / 60);
-  const s = Math.floor(seconds % 60);
-  return m + ":" + String(s).padStart(2, "0");
-}
-
-function renderTime(sound, audio) {
-  const total = fmtTime(audio.duration);
-  sound.time.textContent =
-    sound.playing && audio.currentTime > 0
-      ? fmtTime(audio.currentTime) + " / " + total
-      : total;
-}
-
-// ---------- Crear botones ----------
-sounds.forEach((s, i) => {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "sound";
-
-  const scene = document.createElement("span");
-  scene.className = "scene";
-  scene.textContent = s.scene;
-
-  const label = document.createElement("span");
-  label.className = "label";
-  label.textContent = s.label;
-
-  const key = document.createElement("span");
-  key.className = "key";
-  key.textContent = s.key;
-
-  const time = document.createElement("span");
-  time.className = "time";
-  time.textContent = "--:--";
-
-  const bar = document.createElement("span");
-  bar.className = "bar";
-  const fill = document.createElement("i");
-  bar.appendChild(fill);
-
-  btn.append(scene, label, key, time, bar);
-  btn.addEventListener("click", () => playSound(i));
-  grid.appendChild(btn);
-
-  s.btn = btn;
-  s.time = time;
-  s.fill = fill;
-  s.playing = false;
-  s.duration = NaN;
-
-  const audio = new Audio();
-  audio.preload = "auto";
-  audio.src = encodeURI(s.file);
-  audio.addEventListener("loadedmetadata", () => {
-    s.duration = audio.duration;
-    renderTime(s, audio);
-  });
-  audio.addEventListener("timeupdate", () => {
-    const pct = audio.duration ? (audio.currentTime / audio.duration) * 100 : 0;
-    s.fill.style.width = pct + "%";
-    if (s.playing) renderTime(s, audio);
-  });
-  audio.addEventListener("ended", () => resetCue(i));
-  audio.addEventListener("error", () => {
-    btn.classList.add("missing");
-    time.textContent = "ERROR";
-    btn.title = "No se pudo cargar: " + s.file;
-  });
-  audios[i] = audio;
-});
-
-// ---------- Reproducción ----------
-function resetCue(index) {
-  const audio = audios[index];
-  const sound = sounds[index];
-  if (!audio || !sound) return;
-
-  audio.pause();
-  try { audio.currentTime = 0; } catch (_) { /* aún sin metadatos */ }
-
-  sound.playing = false;
-  sound.btn.classList.remove("playing");
-  sound.fill.style.width = "0%";
-  renderTime(sound, audio);
-}
-
-function playSound(index) {
-  const audio = audios[index];
-  const sound = sounds[index];
-  if (!audio) return;
-
-  // Exclusivo: disparar una pista corta de inmediato la que estaba sonando.
-  Object.keys(audios).forEach((k) => {
-    const other = Number(k);
-    if (other !== index) resetCue(other);
-  });
-
-  audio.muted = muted;
-  try { audio.currentTime = 0; } catch (_) { /* aún sin metadatos */ }
-
-  const result = audio.play();
-  if (result && typeof result.catch === "function") {
-    result.catch((err) => console.warn("No se pudo reproducir:", sound.file, err));
-  }
-
-  sound.playing = true;
-  sound.btn.classList.add("playing");
-  sound.fill.style.width = "0%";
-  renderTime(sound, audio);
-}
-
-function stopAll() {
-  Object.keys(audios).forEach((k) => resetCue(Number(k)));
-}
-
-function toggleMute() {
-  muted = !muted;
-  Object.values(audios).forEach((a) => { a.muted = muted; });
-  muteBtn.textContent = muted ? "🔊 Activar" : "🔇 Silenciar";
-  muteBtn.setAttribute("aria-pressed", String(muted));
-}
-
-// ---------- Modo teatro ----------
-function setTheater(on) {
-  document.body.classList.toggle("theater", on);
-  theaterBtn.setAttribute("aria-pressed", String(on));
-  theaterBtn.textContent = on ? "🎭 Salir de teatro" : "🎭 Modo teatro";
-  fullscreenBtn.hidden = !on;
-
-  if (on && !frameLoaded) {
-    const url = encodeURI(PDF_FILE) + "#view=FitH&navpanes=0";
-    scriptFrame.src = url;
-    scriptLink.href = encodeURI(PDF_FILE);
-    frameLoaded = true;
-  }
-
-  if (!on && document.fullscreenElement) {
-    document.exitFullscreen().catch(() => {});
-  }
-}
-
-function toggleTheater() {
-  setTheater(!document.body.classList.contains("theater"));
-}
-
-function toggleFullscreen() {
-  if (document.fullscreenElement) {
-    document.exitFullscreen().catch(() => {});
-  } else {
-    document.documentElement.requestFullscreen().catch((err) => {
-      console.warn("Pantalla completa no disponible:", err);
-    });
-  }
-}
-
-theaterBtn.addEventListener("click", toggleTheater);
-fullscreenBtn.addEventListener("click", toggleFullscreen);
-document.getElementById("stopBtn").addEventListener("click", stopAll);
-muteBtn.addEventListener("click", toggleMute);
-
-// ---------- Teclado ----------
-document.addEventListener("keydown", (e) => {
-  if (e.repeat) return;
-  if (e.metaKey || e.ctrlKey || e.altKey) return;
-  const tag = (e.target && e.target.tagName) || "";
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
-
-  const k = e.key;
-
-  if (k === "Escape") {
-    if (document.fullscreenElement) return; // deja que el navegador salga de pantalla completa
-    e.preventDefault();
-    stopAll();
-    return;
-  }
-
-  if (k === " " || k === "Spacebar") {
-    e.preventDefault();
-    stopAll();
-    return;
-  }
-
-  const idx = sounds.findIndex((s) => s.key === k);
-  if (idx !== -1) {
-    e.preventDefault();
-    playSound(idx);
-    return;
-  }
-
-  if (k === "t" || k === "T") { e.preventDefault(); toggleTheater(); }
-  else if (k === "f" || k === "F") { if (document.body.classList.contains("theater")) { e.preventDefault(); toggleFullscreen(); } }
-  else if (k === "m" || k === "M") { e.preventDefault(); toggleMute(); }
-});
-</script>
+  </div>
+  <section id="edit" hidden>
+    <div class="panel">
+      <h2>Proyecto y ensayo</h2>
+      <div id="projectControls" class="actions"></div>
+      <div id="settings" class="form-grid"></div>
+    </div>
+    <div class="panel"><h2>Escenas y cues</h2><div id="editCues"></div></div>
+    <div class="panel"><h2>Recursos y versiones</h2><div id="resources" class="form-grid"></div></div>
+  </section>
+</main>
 </body>
 </html>
