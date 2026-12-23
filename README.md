@@ -37,4 +37,4 @@ Pulsa **Modo función** para usar la consola a pantalla completa. Quedan a la vi
 - **Fade All** hace una salida gradual. **STOP ALL** o **Escape** corta los buses y el monitor. Los atajos de cues y efectos se desactivan con el editor abierto.
 - **Play** inicia un recurso. En MUS, sustituye de inmediato la pista saliente. **Crossfade** mezcla la entrada y la salida del bus. **Stop** y **Fade** actúan sobre las reproducciones del recurso del cue. Los ajustes generales se pueden sobrescribir cue por cue.
 
-El proyecto inicial incluye 35 cues y 17 recursos. Las copias ligeras de AMB-01 y AMB-02 en `media/` provienen respectivamente de los audios «Calm sheep flock ambiance» de Sachajulien y «Turkish bazaar market ambient sounds» de Tomhannen. Los seis recursos pendientes son AMB-03, MUS-02, MUS-06, MUS-07, MUS-08 y MUS-09.
+El proyecto inicial incluye 35 cues y 17 recursos. Las copias ligeras de AMB-01 y AMB-02 en `media/` provienen respectivamente de los audios «Calm sheep flock ambiance» de Sachajulien y «Turkish bazaar market ambient sounds» de Tomhannen. El catálogo incluye 3 ambientes, 10 pistas musicales y 4 efectos.

@@ -3,19 +3,21 @@ const uid = () => crypto.randomUUID();
 const newMixer = () => Object.fromEntries(buses.map(bus => [bus, { volume: 1, mute: false }]));
 const defaultKeys = { go: " ", prev: "ArrowUp", forward: "ArrowDown", stop: "Escape", "SFX-01": "1", "SFX-03": "3", "SFX-04": "4", "SFX-05": "5" };
 const actions = ["Play", "Stop", "Fade", "Crossfade"];
+const pastorRevision = 3;
+const newPastorAudio = new Set(["AMB-03", "MUS-02", "MUS-06", "MUS-07", "MUS-08", "MUS-09"]);
 const library = [
   ["AMB-01", "Rebaño de ovejas", "media/AMB-01.mp3"],
   ["AMB-02", "Bullicio de ciudad", "media/AMB-02.mp3"],
-  ["AMB-03", "Animales del pesebre"],
+  ["AMB-03", "Animales del pesebre", "Efectos de sonido/animales pesebre.wav"],
   ["MUS-01", "Música suave general", "banda sonora obra/AMBIENTAL GENERAL.mp3"],
-  ["MUS-02", "Leitmotiv de Leví"],
+  ["MUS-02", "Leitmotiv de Leví", "banda sonora obra/LEITMOTIV DE LEVI.mp3"],
   ["MUS-03", "Suspenso", "banda sonora obra/SUSPENSO.mp3"],
   ["MUS-04", "Emocional", "banda sonora obra/EMOCIONAL.mp3"],
   ["MUS-05", "Celestial", "banda sonora obra/CELESTIAL.mp3"],
-  ["MUS-06", "Tensión"],
-  ["MUS-07", "Melancólica"],
-  ["MUS-08", "Triste"],
-  ["MUS-09", "Inspiradora"],
+  ["MUS-06", "Tensión", "banda sonora obra/TENSION.mp3"],
+  ["MUS-07", "Melancólica", "banda sonora obra/MELANCOLIA.mp3"],
+  ["MUS-08", "Triste", "banda sonora obra/TRISTE.mp3"],
+  ["MUS-09", "Inspiradora", "banda sonora obra/INSPIRADORA.mp3"],
   ["MUS-10", "Maldad", "banda sonora obra/maldad.mp3"],
   ["SFX-01", "Ovejas alteradas", "Efectos de sonido/freesound_community-sheep-bleating-31117.mp3"],
   ["SFX-03", "Luminosidad del ángel", "Efectos de sonido/soundreality-whoosh-crystal-246753.mp3"],
@@ -50,7 +52,7 @@ function makeProject(name, initial = false) {
     })
   })) : [{ id: uid(), name: "Escena 1", cues: [] }];
   return { id: initial ? "pastor-alquilado" : uid(), name, scenes, resources, mixer: newMixer(),
-    ...(initial ? { pastorRevision: 2 } : {}), keys: { ...defaultKeys }, ambientFade: 1.5, musicFade: 1.5, allFade: 2, monitor: "" };
+    ...(initial ? { pastorRevision } : {}), keys: { ...defaultKeys }, ambientFade: 1.5, musicFade: 1.5, allFade: 2, monitor: "" };
 }
 
 function newCue(resource) {
@@ -100,18 +102,22 @@ const saveProject = project => database("readwrite", store => store.put(project)
 const getProjects = () => database("readonly", store => store.getAll());
 
 function updatePastor(project) {
-  if ((project.id !== "pastor-alquilado" && !project.pastorRevision) || project.pastorRevision === 2) return false;
-  project.resources = project.resources.filter(resource => resource.id !== "SFX-02");
-  for (const scene of project.scenes) scene.cues = scene.cues.filter(cue => cue.resource !== "SFX-02");
-  delete project.keys["SFX-02"];
+  const previousRevision = project.pastorRevision || 0;
+  if ((project.id !== "pastor-alquilado" && !previousRevision) || previousRevision >= pastorRevision) return false;
+  if (previousRevision < 2) {
+    project.resources = project.resources.filter(resource => resource.id !== "SFX-02");
+    for (const scene of project.scenes) scene.cues = scene.cues.filter(cue => cue.resource !== "SFX-02");
+    delete project.keys["SFX-02"];
+  }
   for (const [id, , path] of library) {
     if (!path || !/^(AMB|MUS)-/.test(id)) continue;
+    if (previousRevision === 2 && !newPastorAudio.has(id)) continue;
     const resource = project.resources.find(item => item.id === id);
     if (!resource || resource.versions.length) continue;
     resource.versions.push({ id: "original", name: path.split("/").pop(), path });
     resource.active = "original";
   }
-  project.pastorRevision = 2;
+  project.pastorRevision = pastorRevision;
   return true;
 }
 
